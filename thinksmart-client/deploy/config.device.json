@@ -1,0 +1,14 @@
+{
+  "device_id": "94:08:53:2c:f0:4b",
+  "client_id": "e6f7c80c-317c-4626-96d4-554434765342",
+  "sleep": {
+    "enabled": true,
+    "start": "22:00",
+    "end": "07:00"
+  },
+  "screen_off": {
+    "enabled": true,
+    "minutes": 5
+  },
+  "brightness": 0
+}

@@ -1,0 +1,120 @@
+/* Compact frosted-glass music control capsule (#musicBar), stacked inside #statusRail.
+   Rail owns right-edge anchoring, HUD reveal clearance, and vertical stacking order.
+   GPU notes (Adreno 506): animate transform/opacity only; zero steady-state box-shadow/filter animation. */
+
+.music-bar {
+  position: relative;
+  max-width: 396px;
+  min-width: 268px;
+  height: 54px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 10px;
+  border-radius: 999px;
+  background: linear-gradient(155deg, rgba(16, 26, 62, 0.88), rgba(9, 15, 38, 0.84));
+  border: 1px solid rgba(143, 240, 255, 0.34);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+  color: var(--ink);
+  white-space: nowrap;
+  will-change: transform, opacity;
+  transition: opacity .26s ease, transform .3s cubic-bezier(.22, 1, .36, 1);
+}
+.music-bar[hidden] { display: none; }
+
+body[data-role="crab"] .music-bar {
+  background: linear-gradient(155deg, rgba(56, 20, 58, 0.88), rgba(28, 11, 36, 0.84));
+  border-color: rgba(255, 196, 235, 0.38);
+}
+
+.music-disc {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(143, 240, 255, 0.24), rgba(143, 166, 255, 0.28));
+  border: 1px solid rgba(143, 240, 255, 0.42);
+  color: #8ff0ff;
+}
+body[data-role="crab"] .music-disc {
+  background: linear-gradient(135deg, rgba(255, 196, 235, 0.26), rgba(212, 140, 255, 0.28));
+  border-color: rgba(255, 196, 235, 0.46);
+  color: #ffc4eb;
+}
+.music-bar[data-state="playing"] .music-disc svg {
+  will-change: transform;
+  animation: musicBeat 1.8s ease-in-out infinite;
+}
+@keyframes musicBeat {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.1); }
+}
+
+.music-meta {
+  flex: 1;
+  min-width: 68px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  overflow: hidden;
+}
+.music-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.music-sub {
+  font-size: 11.5px;
+  line-height: 1.15;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-controls {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.music-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform .12s ease, opacity .15s ease;
+}
+.music-btn:active { transform: scale(0.92); }
+.music-btn:disabled { opacity: 0.34; pointer-events: none; }
+.music-btn-primary {
+  background: linear-gradient(135deg, #8ff0ff, #8fa6ff);
+  color: #081024;
+}
+body[data-role="crab"] .music-btn-primary {
+  background: linear-gradient(135deg, #ffc4eb, #d48cff);
+  color: #200a28;
+}
+.music-btn-stop {
+  background: rgba(255, 107, 129, 0.18);
+  color: #ffb8c3;
+}
+
+@media (max-width: 1080px) {
+  .music-bar {
+    max-width: calc(100vw - 32px);
+  }
+}

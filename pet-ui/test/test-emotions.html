@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket-08 小智 21 种情绪几何形变与插值自动化断言页</title>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      padding: 24px;
+      margin: 0;
+    }
+    h1 { color: #38bdf8; margin-top: 0; }
+    .card {
+      background: #1e293b;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 20px;
+      border: 1px solid #334155;
+    }
+    .pass { color: #4ade80; font-weight: bold; }
+    .fail { color: #f87171; font-weight: bold; }
+    #log { white-space: pre-wrap; line-height: 1.6; font-size: 13px; font-family: monospace; }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    button {
+      background: #0284c7;
+      color: white;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.15s ease;
+    }
+    button:hover { background: #0369a1; }
+    button.active { background: #38bdf8; color: #0f172a; font-weight: bold; }
+    canvas {
+      border: 1px solid #475569;
+      border-radius: 8px;
+      display: block;
+      margin-top: 12px;
+      width: 640px;
+      height: 400px;
+      background: #000;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-left: 8px;
+      background: #0369a1;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎭 Ticket-08 情绪几何形变插值自动化断言与可视化预览</h1>
+
+  <div class="card">
+    <h3>📋 浏览器自动化断言控制台 <span id="summary-badge" class="status-badge">运行中...</span></h3>
+    <div id="log">正在执行全量情绪与插值测试断言...</div>
+  </div>
+
+  <div class="card">
+    <h3>👁️ Canvas 情绪形变即时渲染预览 (50% 物理视口缩放)</h3>
+    <div class="btn-group" id="btn-group"></div>
+    <canvas id="preview-canvas" width="1280" height="800"></canvas>
+  </div>
+
+  <script src="../js/saccade-engine.js"></script>
+  <script src="../js/emotions-def.js"></script>
+  <script src="../js/emotion-engine.js"></script>
+  <script src="../js/eye-renderer.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const logEl = document.getElementById('log');
+      const badgeEl = document.getElementById('summary-badge');
+      const btnGroup = document.getElementById('btn-group');
+      const canvas = document.getElementById('preview-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const lines = [];
+      let passCount = 0;
+      let totalCount = 0;
+
+      function log(msg, isPass) {
+        if (isPass === true) {
+          lines.push(`  <span class="pass">✅ [PASS]</span> ${msg}`);
+          passCount++;
+        } else if (isPass === false) {
+          lines.push(`  <span class="fail">❌ [FAIL]</span> ${msg}`);
+        } else {
+          lines.push(msg);
+        }
+        logEl.innerHTML = lines.join('<br>');
+      }
+
+      function test(name, fn) {
+        totalCount++;
+        try {
+          fn();
+          log(name, true);
+        } catch (e) {
+          log(`${name} (${e.message})`, false);
+          console.error(e);
+        }
+      }
+
+      log('<b>>>> [EmotionsDef 小智 21 种情绪定义浏览器断言]</b>');
+
+      test('1.1 全局挂载与 EmotionsDef 存在性', () => {
+        if (typeof window.EmotionsDef !== 'object') throw new Error('window.EmotionsDef 未挂载');
+        if (!Array.isArray(window.XIAOZHI_EMOTIONS)) throw new Error('window.XIAOZHI_EMOTIONS 未导出');
+        if (window.XIAOZHI_EMOTIONS.length !== 21) throw new Error(`期望 21 种情绪，实际 ${window.XIAOZHI_EMOTIONS.length}`);
+      });
+
+      test('1.2 核心大表情几何参数定义完整性 (happy, sleepy, surprised, winking, geek, sad)', () => {
+        const required = ['happy', 'sleepy', 'surprised', 'winking', 'geek', 'sad', 'curious'];
+        for (const emo of required) {
+          const left = EmotionEngine.resolveEyeParams(emo, 'left');
+          const right = EmotionEngine.resolveEyeParams(emo, 'right');
+          if (!left || !right) throw new Error(`${emo} 参数解析为空`);
+          if (typeof left.openness !== 'number') throw new Error(`${emo} openness 非数值`);
+        }
+      });
+
+      log('<br><b>>>> [EmotionEngine 补间形变与状态机浏览器断言]</b>');
+
+      test('2.1 EmotionEngine 实例创建与初始中性态', () => {
+        const engine = new EmotionEngine();
+        const st = engine.getEmotion();
+        if (st.name !== 'neutral') throw new Error(`初始状态不为 neutral: ${st.name}`);
+        if (st.isTransitioning !== false) throw new Error('初始处于过渡态');
+      });
+
+      test('2.2 250ms 补间插值在浏览器事件步进下收敛且无 NaN', () => {
+        const engine = new EmotionEngine();
+        engine.setEmotion('happy', 250);
+        let prev = engine.getCurrentParams().left.curvatureBottom;
+
+        for (let i = 0; i < 15; i++) {
+          engine.update(16.6);
+          const curr = engine.getCurrentParams().left.curvatureBottom;
+          if (Number.isNaN(curr)) throw new Error('插值产生 NaN 异常');
+          prev = curr;
+        }
+        engine.update(100);
+        if (engine.getEmotion().name !== 'happy') throw new Error('250ms 后未收敛至 happy');
+      });
+
+      log('<br><b>>>> [EyeRenderer 与 Canvas 贝塞尔绘制闭环]</b>');
+
+      test('3.1 Canvas 2D 实际绘制执行不抛异常且像素非全黑', () => {
+        const renderer = new EyeRenderer({ canvasWidth: 1280, canvasHeight: 800 });
+        const engine = new EmotionEngine();
+        engine.setEmotion('happy', 0);
+
+        const geom = renderer.computeGeometry({
+          lookAtX: 0,
+          lookAtY: 0,
+          lidScaleY: 1.0,
+          emotionParams: engine.getCurrentParams()
+        });
+
+        renderer.render(ctx, geom);
+
+        const imgData = ctx.getImageData(0, 0, 1280, 800);
+        let nonZero = 0;
+        for (let i = 0; i < imgData.data.length; i += 4) {
+          if (imgData.data[i] > 10 || imgData.data[i+1] > 10 || imgData.data[i+2] > 10) {
+            nonZero++;
+          }
+        }
+        if (nonZero < 1000) throw new Error(`Canvas 绘制像素过少 (有效像素: ${nonZero})`);
+      });
+
+      if (passCount === totalCount) {
+        log(`<br><span class="pass">🎉 Ticket-08 浏览器端自动化测试全部绿灯通过！[${passCount}/${totalCount}]</span>`);
+        badgeEl.textContent = '100% 满绿';
+        badgeEl.style.background = '#15803d';
+      } else {
+        log(`<br><span class="fail">❌ 存在测试未通过: ${passCount}/${totalCount}</span>`);
+        badgeEl.textContent = '有失败项';
+        badgeEl.style.background = '#b91c1c';
+      }
+
+      // 可视化交互预览挂载
+      const liveEngine = new EmotionEngine();
+      const liveRenderer = new EyeRenderer({ canvasWidth: 1280, canvasHeight: 800 });
+      let activeBtn = null;
+
+      function renderLoop() {
+        liveEngine.update(16.6);
+        const geom = liveRenderer.computeGeometry({
+          lookAtX: 0,
+          lookAtY: 0,
+          lidScaleY: 1.0,
+          emotionParams: liveEngine.getCurrentParams()
+        });
+        liveRenderer.render(ctx, geom);
+        requestAnimationFrame(renderLoop);
+      }
+      requestAnimationFrame(renderLoop);
+
+      // 创建全部 21 种情绪快速预览按钮
+      const emotionsList = window.XIAOZHI_EMOTIONS || [];
+      emotionsList.forEach((name, idx) => {
+        const btn = document.createElement('button');
+        btn.textContent = `${name}`;
+        if (name === 'neutral') {
+          btn.classList.add('active');
+          activeBtn = btn;
+        }
+        btn.addEventListener('click', () => {
+          if (activeBtn) activeBtn.classList.remove('active');
+          btn.classList.add('active');
+          activeBtn = btn;
+          liveEngine.setEmotion(name, 220);
+        });
+        btnGroup.appendChild(btn);
+      });
+
+      // 挂载全局便于自动化无头脚本切换情绪
+      window.__testPage = {
+        liveEngine,
+        liveRenderer,
+        setEmotion: (name) => liveEngine.setEmotion(name, 0)
+      };
+    })();
+  </script>
+</body>
+</html>

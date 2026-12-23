@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小麦</title>
+<link rel="stylesheet" href="/static/v2/gemini/gemini.css">
+<link rel="stylesheet" href="/static/v2/app.css">
+<link rel="stylesheet" href="/static/v2/pet-hero.css">
+<link rel="stylesheet" href="/static/v2/pet-play.css">
+<link rel="stylesheet" href="/static/v2/status-rail.css">
+<link rel="stylesheet" href="/static/v2/air-widget.css">
+<link rel="stylesheet" href="/static/v2/music-widget.css">
+<link rel="stylesheet" href="/static/v2/mode-switcher.css">
+<link rel="stylesheet" href="/static/v2/pi-shell.css">
+</head>
+<body data-state="idle" data-mode="daily" class="fresh">
+<div class="starfield-backdrop" aria-hidden="true"></div>
+<div id="nebulaBg" class="astra-sky" aria-hidden="true"></div>
+<div class="pet-play-layer" id="petPlayLayer" aria-hidden="true"></div>
+<nav class="mode-switcher" aria-label="切换模式">
+  <button type="button" data-mode="daily" aria-label="日常会话" title="日常会话" aria-controls="mode-daily" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M21.5 11.5c0 4.7-4.3 8.5-9.5 8.5a11 11 0 0 1-4.2-.85L3 21l1.25-4.6A7.9 7.9 0 0 1 2.5 11.5C2.5 6.8 6.8 3 12 3s9.5 3.8 9.5 8.5Z"/>
+      <path d="M7.5 11.5h.1m4.4 0h.1m4.4 0h.1" stroke-width="2.4"/>
+    </svg>
+  </button>
+  <button type="button" data-mode="gemini" aria-label="网页 Gemini" title="网页 Gemini" aria-controls="mode-gemini" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2Q13.5 10.5 22 12Q13.5 13.5 12 22Q10.5 13.5 2 12Q10.5 10.5 12 2Z"/>
+    </svg>
+  </button>
+  <button type="button" data-mode="agy" aria-label="反重力" title="反重力" aria-controls="mode-agy" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2" y="4" width="20" height="16" rx="4"/>
+      <path d="m7 9 3 3-3 3m6 0h4"/>
+    </svg>
+  </button>
+</nav>
+<div class="app" id="mode-daily">
+  <header class="top">
+    <div class="brand">
+      <div class="mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round">
+          <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+      </div>
+      <div class="name">小麦</div>
+    </div>
+    <button class="model-pill" id="modelPill" aria-label="切换模型">
+      <img class="tile" id="pillLogo" alt="">
+      <span class="pill-text"><b id="pillLabel">选择模型</b><small id="pillModel"></small></span>
+      <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <button class="role-pill" id="rolePill" aria-label="切换陪伴角色"><i class="role-dot"></i><span id="roleLabel">爸爸模式</span></button>
+    <div class="right">
+      <button class="report-pill" id="reportPill" aria-label="收听待汇报">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <span id="reportText">有一条待汇报</span>
+      </button>
+      <div class="bt-chip" id="btChip">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>
+        <span id="btChipText"></span>
+      </div>
+      <div class="timer-chip" id="timerChip">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 1.5M9.5 3h5"/></svg>
+        <span id="timerText"></span>
+      </div>
+      <div class="sleep-chip" id="sleepChip">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+        <span>睡眠中</span>
+      </div>
+      <div class="link" id="link"><i></i><span>待机</span></div>
+      <div class="clock" id="clock"><span id="time">--:--</span></div>
+      <button class="gear" id="btnSettings" aria-label="设置"><i class="gear-dot" id="gearDot"></i>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="top-alerts">
+      <div class="next-alarms" id="nextAlarms"></div>
+      <div class="missed-home" id="missedBox" hidden>
+        <div class="mh-head"><b>错过的闹钟和提醒</b><button class="mh-ok" id="missedClear">知道了</button></div>
+        <div class="mh-list" id="missedList"></div>
+      </div>
+    </div>
+
+    <aside class="status-rail" id="statusRail" aria-label="状态卡片队列">
+      <section class="air-card" id="airCard" role="button" tabindex="0" aria-label="查看室内空气质量详情" data-level="offline" hidden>
+        <i class="air-pulse-ring" aria-hidden="true"></i>
+        <i class="air-dot" aria-hidden="true"></i>
+        <svg class="air-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h8a2.5 2.5 0 1 1-2.5 2.5"/>
+        </svg>
+        <span class="air-capsule-text" id="airHeadline">空气异常</span>
+        <span class="air-head-right">详情 ›</span>
+      </section>
+
+      <section class="music-bar" id="musicBar" aria-label="音乐播放控制" data-state="stopped" hidden>
+        <span class="music-disc" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+        </span>
+        <div class="music-meta">
+          <b class="music-title" id="musicTitle"></b>
+          <span class="music-sub" id="musicSub"></span>
+        </div>
+        <div class="music-controls">
+          <button type="button" class="music-btn" id="musicPrevBtn" aria-label="上一首" title="上一首">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="6" width="2.4" height="12" rx="1"/><path d="M18.5 6.5v11L9.5 12z"/></svg>
+          </button>
+          <button type="button" class="music-btn music-btn-primary" id="musicToggleBtn" aria-label="暂停播放" title="暂停播放">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+          </button>
+          <button type="button" class="music-btn" id="musicNextBtn" aria-label="下一首" title="下一首">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.5 6.5v11l9-5.5z"/><rect x="16.6" y="6" width="2.4" height="12" rx="1"/></svg>
+          </button>
+          <button type="button" class="music-btn music-btn-stop" id="musicStopBtn" aria-label="停止播放" title="停止播放">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.4"/></svg>
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="stage">
+      <div class="orb" id="orb">
+        <div class="corona" id="corona"></div>
+        <div class="core" id="core">
+          <i class="c-idle"></i>
+          <span class="core-role-crab" aria-hidden="true"></span>
+          <!-- the orb's face: eyes, cheeks and mouth; expressions follow body[data-state] -->
+          <div class="face" id="face" aria-hidden="true">
+            <span class="eye eye-l"><span class="eye-b"><u></u></span><span class="eye-sleep" aria-hidden="true"></span></span><span class="eye eye-r"><span class="eye-b"><u></u></span><span class="eye-sleep" aria-hidden="true"></span></span>
+            <span class="cheek cheek-l"></span><span class="cheek cheek-r"></span>
+            <span class="mouth" id="mouth"></span>
+          </div>
+          <b class="gloss"></b>
+        </div>
+        <div class="sleep-zzz" id="sleepZzz" aria-hidden="true"><span>Z</span><span>z</span><span>z</span></div>
+      </div>
+      <h1 class="title" id="title">叫我<em>小麦小麦</em></h1>
+      <p class="hint" id="hint"></p>
+      <div class="pet-greet-bubble" id="petGreetBubble" hidden></div>
+    </section>
+
+    <div class="idle-chips chips" id="chips"></div>
+
+    <div class="subtitle-dock" id="subtitleDock" aria-live="polite">
+      <div class="sub-user" id="subUser"></div>
+      <div class="sub-bot" id="subBot"></div>
+    </div>
+
+    <div class="controls">
+      <button class="ctl" id="btnAbort" aria-label="打断">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.4"/><rect x="14" y="5" width="4" height="14" rx="1.4"/></svg>
+        <span>打断</span></button>
+      <button class="mic" id="btnMic" aria-label="说话">
+        <i class="mic-ring" id="micRing"></i>
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+      </button>
+      <button class="ctl" id="btnEnd" aria-label="结束">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.8"/></svg>
+        <span>结束</span></button>
+    </div>
+  </main>
+</div>
+
+<section class="mode-panel" id="mode-gemini" aria-label="网页 Gemini" hidden>
+  <div class="mode-preview">
+    <h1>网页 Gemini</h1>
+    <p>对话与历史会话尚未接入</p>
+  </div>
+</section>
+<section class="mode-panel" id="mode-agy" aria-label="反重力" hidden>
+  <div class="mode-preview">
+    <h1>反重力工作台</h1>
+    <p>电脑选择与任务指派尚未接入</p>
+  </div>
+</section>
+
+<div class="sheet" id="sheet">
+  <div class="sheet-bar">
+    <div><h2>选择模型</h2><p>切换后，新的提问交给它回答；每个模型各自保留对话</p></div>
+    <button class="close" id="sheetClose" aria-label="关闭">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="sheet" id="settings">
+  <div class="sheet-bar">
+    <div><h2>设置</h2><p>这台设备自己的偏好，升级客户端也会保留</p></div>
+    <button class="close" id="settingsClose" aria-label="关闭">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="panel">
+    <div class="upd" id="upd">
+      <div class="opt">
+        <div class="opt-text">
+          <b id="updTitle">软件更新</b>
+          <span id="updSub"></span>
+        </div>
+        <button class="upd-btn" id="updBtn"></button>
+      </div>
+      <ul class="upd-notes" id="updNotes"></ul>
+      <div class="upd-bar" id="updBar"><i id="updFill"></i></div>
+    </div>
+    <div class="bright">
+      <div class="bright-head">
+        <b>屏幕亮度</b>
+        <span class="bright-num" id="brightNum"></span>
+      </div>
+      <div class="bright-row">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 5v1.5M12 17.5V19M5 12h1.5M17.5 12H19"/></svg>
+        <input type="range" id="brightRange" min="0" max="100" step="1" aria-label="屏幕亮度">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </div>
+      <p class="opt-note" id="brightNote"></p>
+    </div>
+    <div class="bright vol">
+      <div class="bright-head"><b>设备音量</b><span class="bright-num" id="volNum"></span></div>
+      <div class="bright-row">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/></svg>
+        <input type="range" class="range" id="volRange" min="0" max="100" step="1" aria-label="设备音量">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      </div>
+      <div class="bright-head"><b>闹钟音量</b><span class="bright-num" id="alarmVolNum"></span></div>
+      <div class="bright-row">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="6.5"/><path d="M12 10.5v3l2 1.2"/></svg>
+        <input type="range" class="range" id="alarmVolRange" min="0" max="100" step="1" aria-label="闹钟音量">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 1.5M4 5.5 6.5 3M20 5.5 17.5 3"/></svg>
+      </div>
+      <p class="opt-note">设备音量是平时说话的音量，和音量键、语音调的是同一个。闹钟音量只管倒计时、闹钟和提醒：响铃时自动切过去，响完改回来；响铃时按音量键只调这一次。</p>
+    </div>
+    <div class="alarms-card">
+      <div class="bright-head"><b>闹钟和提醒</b><span class="bright-num" id="alarmCount"></span></div>
+      <p class="alarm-warn" id="alarmWarn">设备时间还没和网络同步，闹钟暂停，同步后自动恢复</p>
+      <div class="alarm-list" id="alarmList"></div>
+      <p class="opt-note">直接说：「小麦小麦，明早 7 点叫我」「倒计时 5 分钟」「10 分钟后提醒我晾衣服」「工作日早上 7 点半叫我」「我有哪些闹钟」「取消明早的闹钟」</p>
+      <div class="bright-head"><b class="sub">铃声</b><span class="bright-num">点一下试听</span></div>
+      <div class="minutes tones" id="tones"></div>
+    </div>
+    <div class="speaker-card" id="speakerCard">
+      <div class="bright-head"><b>家人声音认人（声纹）</b><span class="bright-num">声音只存本机</span></div>
+      <div class="speaker-roles">
+        <button id="roleBtnDad" class="on">爸爸模式</button>
+        <button id="roleBtnCrab" class="crab">小螃蟹模式</button>
+      </div>
+      <div class="speaker-row">
+        <div class="speaker-row-text"><b>爸爸的声音</b><span id="enrollDadStatus">未录入</span></div>
+        <button class="speaker-btn" id="enrollDadBtn">录 4 秒</button>
+        <button class="speaker-btn danger" id="delDadBtn" hidden>清除</button>
+      </div>
+      <div class="speaker-row">
+        <div class="speaker-row-text"><b>小螃蟹的声音</b><span id="enrollCrabStatus">未录入</span></div>
+        <button class="speaker-btn" id="enrollCrabBtn">录 4 秒</button>
+        <button class="speaker-btn danger" id="delCrabBtn" hidden>清除</button>
+      </div>
+      <div class="enroll-box" id="enrollBox" hidden>
+        <span id="enrollHint">正在录制声音…</span>
+        <div class="enroll-bar"><i id="enrollFill"></i></div>
+        <div><button class="speaker-btn" id="enrollCancelBtn">取消录制</button></div>
+      </div>
+      <div class="speaker-greet-row">
+        <b>主动跟小螃蟹打招呼</b>
+        <button class="switch" id="autoGreetSwitch" role="switch" aria-checked="true" aria-label="主动跟小螃蟹打招呼"><i></i></button>
+      </div>
+      <p class="opt-note" id="autoGreetNote"></p>
+      <p class="opt-note">如果偶尔认错人，直接说「我是爸爸」或「我是小螃蟹」就能立刻切换。</p>
+    </div>
+    <div class="opt">
+      <div class="opt-text">
+        <b>自动熄屏</b>
+        <span>一段时间没碰屏幕、也没在对话就熄屏；碰一下屏幕、走近或叫「小麦小麦」就亮。关掉就一直亮着，睡眠时段照常调暗。</span>
+      </div>
+      <button class="switch" id="offSwitch" role="switch" aria-checked="true" aria-label="自动熄屏"><i></i></button>
+    </div>
+    <div class="minutes" id="offMinutes">
+      <button data-m="1">1 分钟</button><button data-m="3">3 分钟</button><button data-m="5">5 分钟</button><button data-m="10">10 分钟</button><button data-m="30">30 分钟</button>
+    </div>
+    <p class="opt-note" id="offNote"></p>
+    <div class="opt">
+      <div class="opt-text">
+        <b>睡眠时段</b>
+        <span>时段内后台任务做完的汇报不念出来，只在屏幕上提示，点一下或唤醒后再念；屏幕调暗。叫它的话照常回答，音量不变。</span>
+      </div>
+      <button class="switch" id="sleepSwitch" role="switch" aria-checked="false" aria-label="睡眠时段"><i></i></button>
+    </div>
+    <div class="times" id="sleepTimes">
+      <div class="time"><small>开始</small>
+        <div class="stepper"><button data-k="start" data-d="-30" aria-label="提前半小时">−</button><b id="sleepStart">22:00</b><button data-k="start" data-d="30" aria-label="推后半小时">+</button></div></div>
+      <div class="time"><small>结束</small>
+        <div class="stepper"><button data-k="end" data-d="-30" aria-label="提前半小时">−</button><b id="sleepEnd">07:00</b><button data-k="end" data-d="30" aria-label="推后半小时">+</button></div></div>
+    </div>
+    <p class="opt-note" id="sleepNote"></p>
+    <p class="opt-note">也可以直接说：「小麦小麦，晚上十点到早上七点别念了」「关掉睡眠模式」</p>
+    <div class="opt">
+      <div class="opt-text">
+        <b>聊天记录</b>
+        <span>记录保存在本机，断开、重启后还在；每次只带最近一段给模型，更早的自动总结成记忆。清除只删本机存的所有模型的记录和记忆；Claude Code、Grok Bot 有自己的对话和记忆，不受影响。</span>
+      </div>
+      <button class="upd-btn clear-btn" id="clearBtn">清除</button>
+    </div>
+    <p class="opt-note">也可以直接说：「小麦小麦，清除聊天记录」，它会再问一遍。<button class="link-btn" id="clearMemBtn">只清除记忆、保留记录</button></p>
+    <div class="opt">
+      <div class="opt-text">
+        <b>WiFi</b>
+        <span id="wifiSub">正在读取…</span>
+      </div>
+      <button class="upd-btn" id="wifiBtn">切换</button>
+    </div>
+    <div class="alarms-card bt-card" id="btCard">
+      <div class="bright-head"><b>蓝牙音箱</b><span class="bright-num" id="btName"></span>
+        <button class="switch" id="btSwitch" role="switch" aria-checked="false" aria-label="蓝牙音箱"><i></i></button></div>
+      <p class="opt-note" id="btNote"></p>
+      <div class="alarm-list" id="btList"></div>
+      <button class="bt-add" id="btAdd">＋ 添加手机</button>
+    </div>
+    <div class="opt">
+      <div class="opt-text">
+        <b>本机 IP</b>
+        <span id="ipSub"></span>
+      </div>
+      <b class="ip-num" id="ipNum"></b>
+    </div>
+    <div class="opt">
+      <div class="opt-text">
+        <b>关机</b>
+        <span>拔电源之前先在这里关机，屏幕变黑后等 10 秒再拔。插着电直接拔，可能把系统弄坏，下次开不了机。</span>
+      </div>
+      <button class="upd-btn clear-btn" id="powerBtn">关机</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet air-sheet" id="airSheet" aria-hidden="true">
+  <div class="sheet-bar">
+    <div><h2>室内空气与体感</h2><p id="airSheetSub">传感器在线</p></div>
+    <button class="close" id="airSheetClose" aria-label="关闭">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="air-summary">
+    <div class="air-summary-main">
+      <div class="air-summary-badge" id="airSheetOverallBadge" data-level="ok">良好</div>
+      <div class="air-summary-copy">
+        <b id="airSheetHeadline">室内舒适 · 空气清新</b>
+        <span id="airSheetAdvice">温湿度与空气质量都在理想范围</span>
+      </div>
+    </div>
+    <div class="air-voice-ctrl">
+      <div class="air-voice-text">
+        <b>异常语音提醒</b>
+        <small>空气或温湿度异常时轻声提示</small>
+      </div>
+      <button class="switch" id="airVoiceSwitch" role="switch" aria-checked="true" aria-label="异常语音提醒"><i></i></button>
+    </div>
+  </div>
+  <div class="air-grid" id="airGrid"></div>
+  <div class="air-actions">
+    <button class="air-btn-primary" id="airAskBtn">让小麦说说现在空气</button>
+    <button class="air-btn-secondary" id="airSpeakBtn">语音播报评估</button>
+    <button class="air-btn-close" id="airCloseBtn">关闭</button>
+  </div>
+</div>
+
+<!-- WiFi: list → password (or hidden network) → connecting. The kiosk shell scans and joins (thinksmart-kiosk.py). -->
+<div class="sheet wifi" id="wifi">
+  <section class="w-pane" id="wList">
+    <div class="sheet-bar">
+      <div><h2>选择 WiFi</h2><p id="wListSub">点一个网络连接；已保存的网络不用再输密码</p></div>
+      <div class="w-btns">
+        <button class="close" id="wScan" aria-label="刷新">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
+        <button class="close" id="wClose" aria-label="关闭">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </div>
+    <div class="w-nets" id="wNets"></div>
+    <button class="bt-add" id="wHidden">＋ 添加隐藏网络</button>
+  </section>
+  <section class="w-pane" id="wJoin">
+    <div class="sheet-bar">
+      <div class="w-title">
+        <button class="close" id="wBack" aria-label="返回">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div><h2 id="wJoinTitle">连接</h2><p id="wJoinHint"></p></div>
+      </div>
+    </div>
+    <div class="w-form">
+      <label class="w-field" id="wFieldSsid"><span>网络名称</span>
+        <input id="wSsid" type="text" placeholder="输入网络名称" enterkeyhint="next" autocomplete="off" spellcheck="false"></label>
+      <label class="w-field" id="wFieldPw"><span>密码</span>
+        <input id="wPw" type="password" data-kb-enter="连接" autocomplete="off" spellcheck="false">
+        <button class="w-eye" id="wEye" type="button">显示</button></label>
+      <div class="w-msg" id="wMsg"></div>
+      <div class="w-actions"><button class="upd-btn" id="wJoinBtn">连接</button>
+        <button class="upd-btn clear-btn" id="wForget">忘记这个网络</button></div>
+    </div>
+  </section>
+</div>
+
+<div class="ring" id="ring">
+  <svg class="ring-bell" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>
+  <div class="ring-kind" id="ringKind">闹钟</div>
+  <div class="ring-time" id="ringTime">--:--</div>
+  <div class="ring-label" id="ringLabel"></div>
+  <div class="ring-note" id="ringNote"></div>
+  <div class="ring-btns">
+    <button class="ring-snooze" id="ringSnooze">再睡 10 分钟</button>
+    <button class="ring-stop" id="ringStop">停止</button>
+  </div>
+  <p class="ring-hint">也可以喊「小麦小麦」停下</p>
+</div>
+<div class="power-off" id="powerOff"><b>正在关机</b><span>屏幕变黑后等 10 秒再拔掉电源</span></div>
+<div class="toast" id="toast"></div>
+<section class="agy-notify-card" id="agyNotifyCard" role="alertdialog" aria-labelledby="agyNotifyTitle" hidden>
+  <i class="agy-notify-pulse" aria-hidden="true"></i>
+  <div class="agy-notify-main">
+    <div class="agy-notify-badge">桌面通知</div>
+    <h2 class="agy-notify-title" id="agyNotifyTitle">桌面反重力任务完成</h2>
+    <p class="agy-notify-text" id="agyNotifyText"></p>
+  </div>
+  <button class="agy-notify-close" id="agyNotifyClose" type="button" aria-label="关闭提醒">知道了</button>
+</section>
+<div class="hud" id="hud">
+  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+  <div class="hud-bar"><i id="hudFill"></i></div>
+  <div class="hud-num" id="hudNum">0</div>
+</div>
+
+<script type="module" src="/static/v2/gemini/gemini.mjs"></script>
+<script src="/static/v2/pet-subtitle.js"></script>
+<script src="/static/v2/pet-touch.js"></script>
+<script src="/static/v2/pet-idle.js"></script>
+<script src="/static/v2/pet-sleep.js"></script>
+<script src="/static/v2/pet-play.js"></script>
+<script src="/static/v2/pet-role.js"></script>
+<script src="/static/v2/air-widget.js"></script>
+<script src="/static/v2/music-widget.js"></script>
+<script src="/static/v2/nebula-bg.js"></script>
+<script src="/static/v2/agy-notify.js"></script>
+<script src="/static/v2/app.js"></script>
+<script src="/static/v2/mode-switcher.js"></script>
+<script src="/static/v2/pi-shell.js"></script>
+</body>
+</html>

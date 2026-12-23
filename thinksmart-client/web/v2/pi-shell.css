@@ -1,0 +1,129 @@
+.pi-workspace {
+  height: 100%;
+  padding: 0 8px 6px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.pi-workspace [hidden] { display: none !important; }
+.pi-bar, .pi-targets, .pi-tools, .pi-fields, #pi-draft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* Share the top bar row right next to .mode-switcher (same App Shell contract as .gm-header).
+   Gives the embedded pi-shell iframe the full height from y=76 to the bottom edge. */
+.pi-bar {
+  position: absolute;
+  inset: -66px 24px auto 224px;
+  height: 56px;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  padding: 0;
+  gap: 12px;
+}
+.pi-workspace button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  min-width: 46px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--ink2);
+  white-space: nowrap;
+  border-radius: 24px;
+  touch-action: manipulation;
+}
+.pi-workspace button svg { width: 22px; height: 22px; }
+.pi-targets { gap: 4px; padding: 3px; background: var(--card); border-radius: 28px; border: 1px solid var(--line); }
+.pi-targets button, .pi-dictate, .pi-retry, .pi-mic, .pi-copy { padding: 0 16px; }
+.pi-dictate {
+  color: var(--accent2);
+  background: rgba(94, 224, 255, 0.14);
+  border: 1px solid rgba(94, 224, 255, 0.36);
+}
+.pi-workspace [aria-pressed=true], .pi-workspace [aria-expanded=true] {
+  color: var(--accent2);
+  background: #5ee0ff24;
+  box-shadow: inset 0 0 0 1px #5ee0ff66;
+}
+.pi-tools button, #pi-draft button { border: 1px solid var(--line); }
+.pi-tools .pi-dictate { border-color: rgba(94, 224, 255, 0.40); }
+.pi-workspace button:active { background: var(--card2); }
+.pi-workspace :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.pi-stage { flex: 1; min-height: 180px; position: relative; }
+.pi-stage iframe, .pi-placeholder { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pi-stage iframe { border: none; border-radius: 10px; background: Canvas; }
+.pi-placeholder { display: flex; overflow: auto; padding: 8px 8px 10vh; }
+.pi-placeholder form { width: min(100%, 540px); margin: auto; text-align: center; }
+.pi-art { height: 132px; max-width: 100%; color: var(--accent2); }
+.pi-placeholder h2 { margin: 12px 0; font-size: 32px; font-weight: 600; }
+.pi-placeholder p { margin: 0 0 26px; color: var(--ink2); font-size: 18px; }
+.pi-fields { gap: 12px; }
+.pi-workspace input, .pi-workspace textarea {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 18px;
+  border-radius: 16px;
+  border: 1px solid #ffffff38;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  user-select: text;
+  -webkit-user-select: text;
+  caret-color: var(--accent2);
+}
+.pi-workspace input, .pi-fields button { height: 56px; }
+.pi-workspace textarea { resize: none; }
+.pi-workspace input::placeholder, .pi-workspace textarea::placeholder { color: var(--ink2); }
+.pi-fields button {
+  padding: 0 24px;
+  border-radius: 16px;
+  font-weight: 600;
+  background: var(--accent2);
+  color: var(--bg0);
+}
+.pi-fields button:active { background: #9ceaff; }
+.pi-workspace .pi-send-now {
+  background: var(--accent2);
+  color: var(--bg0);
+  border-color: transparent;
+  font-weight: 600;
+  padding: 0 18px;
+}
+.pi-workspace .pi-send-now:active { background: #9ceaff; }
+.pi-workspace small { display: block; font-size: 15px; color: var(--ink2); }
+.pi-placeholder small { margin-top: 14px; }
+.pi-workspace .pi-clear { font-size: 16px; margin-top: 4px; }
+.pi-workspace .pi-storage, .pi-fields:has([aria-invalid=true]) + small { color: var(--warn); }
+#pi-draft {
+  position: relative;
+  z-index: 4;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(14, 22, 46, 0.96);
+  border: 1px solid rgba(94, 224, 255, 0.32);
+}
+#pi-draft small { flex-basis: 100%; }
+@media (max-height: 620px) {
+  .pi-art { display: none; }
+  .pi-placeholder { padding-bottom: 12px; }
+}
+@media (max-width: 1080px) {
+  .pi-bar { position: static; height: auto; padding: 0 4px 8px; flex-wrap: wrap; }
+  .pi-help { order: 1; flex-basis: 100%; text-align: center; }
+}
+@media (max-width: 750px) {
+  .pi-workspace { padding: 0 6px 6px; }
+  .pi-workspace button { font-size: 16px; }
+  .pi-targets button, .pi-fields button, .pi-dictate, .pi-retry { padding: 0 12px; }
+  .pi-tools { margin-left: auto; }
+  .pi-placeholder h2 { font-size: 24px; }
+  #pi-draft textarea { flex-basis: 100%; }
+}

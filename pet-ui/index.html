@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ThinkSmart AI 桌面机甲伴侣与双栏工作台</title>
+  <script>
+    if (typeof location !== 'undefined' && location.protocol !== 'file:' && (location.pathname === '/' || location.pathname === '/v2')) {
+      var b = document.createElement('base');
+      b.href = '/static/v2/';
+      document.head.appendChild(b);
+    }
+  </script>
+  <link rel="stylesheet" href="css/pet.css">
+  <link rel="stylesheet" href="css/chat-markdown.css">
+</head>
+<body>
+  <!-- 1280x800 双栏自适应工作台视口 -->
+  <div id="pet-viewport">
+    
+    <!-- 左侧 480px 拟人机甲舞台 -->
+    <section class="left-stage" id="left-stage">
+      <canvas id="pet-canvas" width="480" height="620"></canvas>
+      
+      <footer class="stage-footer">
+        <div class="audio-visualizer-bar">
+          <div class="audio-visualizer-progress" id="audio-progress"></div>
+        </div>
+        
+        <div class="voice-badge-group">
+          <div class="voice-status-pill" id="voice-pill">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="voice-state-text">IDLE · 待命中</span>
+          </div>
+          <button class="barge-in-btn" id="barge-in-btn" title="点击插话打断">
+            <span>⏹</span> 打断
+          </button>
+        </div>
+
+        <div class="stage-hud" id="stage-hud">
+          <span id="hud-fps">60 FPS 灵动渲染</span>
+          <span id="hud-emotion">Cozmo 机甲表情</span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- 右侧 800px 对话与代码工作台 -->
+    <main class="right-workspace" id="right-workspace">
+      <!-- 顶部工作台状态条 (60px) -->
+      <header class="workspace-header">
+        <div class="header-model-info">
+          <div class="model-badge">
+            <span class="model-dot"></span>
+            <span>DeepSeek-V3</span>
+          </div>
+          <div class="header-network-info">
+            <div class="network-badge" id="network-badge" title="小智客户端实时双向长连接已就绪">
+              <span class="network-dot"></span>
+              <span class="network-label">WiFi · 在线</span>
+            </div>
+          </div>
+          <span class="header-subtext">ThinkSmart AI Companion</span>
+        </div>
+
+        <div class="header-clock-info">
+          <span class="clock-time" id="header-clock-time">--:--</span>
+          <span class="clock-date" id="header-clock-date">--月--日</span>
+        </div>
+      </header>
+
+      <!-- 中部主视窗 (740px) -->
+      <div class="workspace-content" id="workspace-content">
+        <!-- 闲置欢迎大屏 (有对话流时平滑隐藏) -->
+        <div class="idle-welcome-view" id="idle-welcome-view">
+          <div class="idle-big-clock" id="idle-big-clock">12:00</div>
+          <div class="idle-big-date" id="idle-big-date">2026年11月05日 星期四</div>
+          <p class="idle-tagline">
+            “小麦小麦，写一段 Python 快速排序” 或点击屏幕开始对话
+          </p>
+          <div class="idle-suggestions">
+            <div class="suggestion-pill" data-prompt="写一段 Python 快速排序代码">💻 写一段 Python 排序代码</div>
+            <div class="suggestion-pill" data-prompt="今天北京天气如何？">⛅ 今天天气如何？</div>
+            <div class="suggestion-pill" data-prompt="讲一个极客冷笑话">🤖 讲个极客冷笑话</div>
+            <div class="suggestion-pill" data-prompt="如何使用 PowerShell 批量操作？">⚡ PowerShell 脚本指南</div>
+          </div>
+        </div>
+
+        <!-- 实时流式对话与代码卡片容器 (小智原厂 .convo 与 .messages 架构) -->
+        <div class="chat-stream-container convo messages hidden" id="chat-stream-container">
+          <!-- 消息气泡将由 app-chat.js 动态灌入 -->
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- 核心组件库 -->
+  <script src="js/saccade-engine.js"></script>
+  <script src="js/emotions-def.js"></script>
+  <script src="js/emotion-engine.js"></script>
+  <script src="js/eye-renderer.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/idle-loop.js"></script>
+  <script src="js/mouth-renderer.js"></script>
+  <script src="js/speech-sync.js"></script>
+  <script src="js/app-chat.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const canvas = document.getElementById('pet-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const audioProgress = document.getElementById('audio-progress');
+      const voicePill = document.getElementById('voice-pill');
+      const voiceStateText = document.getElementById('voice-state-text');
+      const statusDot = document.getElementById('status-dot');
+      const bargeInBtn = document.getElementById('barge-in-btn');
+      const hudEmotion = document.getElementById('hud-emotion');
+      const headerClockTime = document.getElementById('header-clock-time');
+      const headerClockDate = document.getElementById('header-clock-date');
+      const idleBigClock = document.getElementById('idle-big-clock');
+      const idleBigDate = document.getElementById('idle-big-date');
+
+      // 1. 初始化视线引擎 (Saccade Engine)
+      const engine = new SaccadeEngine({
+        minBlinkInterval: 2200,
+        maxBlinkInterval: 5500,
+        blinkDuration: 150,
+        doubleBlinkChance: 0.25
+      });
+
+      // 2. 初始化情绪引擎 (Emotion Engine)
+      const emotionEngine = new EmotionEngine();
+
+      // 3. 初始化 Cozmo 拟人眼眸渲染器 (EyeRenderer · 适配 480px 舞台)
+      const renderer = new EyeRenderer({
+        canvasWidth: 480,
+        canvasHeight: 620,
+        centerX: 240,
+        centerY: 270,
+        eyeWidth: 135,
+        eyeHeight: 160,
+        eyeGap: 45,
+        eyeRadius: 36,
+        maxLookOffsetX: 30,
+        maxLookOffsetY: 20,
+        glowColor: 'rgba(0, 229, 255, 0.55)',
+        glowBlur: 24,
+        colorTop: '#00e5ff',
+        colorBottom: '#0077b6'
+      });
+
+      // 4. 初始化 Zzz 睡眠粒子系统
+      const particleSystem = new ParticleSystem({
+        maxParticles: 16,
+        spawnInterval: 1200,
+        origin: { x: 330, y: 220 }
+      });
+
+      // 5. 初始化闲置行为树
+      const idleLoop = new IdleLoop({
+        engine,
+        emotionEngine,
+        particleSystem,
+        sleepThreshold: 300000
+      });
+
+      // 6. 初始化发光小嘴渲染器 (MouthRenderer)
+      const mouthRenderer = new MouthRenderer({
+        canvasWidth: 480,
+        canvasHeight: 620,
+        centerX: 240,
+        centerY: 420,
+        baseWidth: 36,
+        maxWidth: 80,
+        baseHeight: 5,
+        maxHeight: 45,
+        color: '#00e5ff',
+        glowColor: 'rgba(0, 229, 255, 0.55)'
+      });
+
+      // 7. 初始化语音联动状态机
+      const speechSync = new SpeechSync({
+        engine,
+        emotionEngine,
+        mouthRenderer,
+        idleLoop
+      });
+
+      let lastTimestamp = performance.now();
+      let trackingTimer = null;
+
+      // 60FPS 渲染主循环
+      function tick(now) {
+        const dt = Math.min(64, now - lastTimestamp);
+        lastTimestamp = now;
+
+        engine.update(dt);
+        emotionEngine.update(dt);
+        idleLoop.update(dt);
+        speechSync.update(dt);
+
+        const state = Object.assign({}, engine.getState(), {
+          emotionParams: {
+            left: idleLoop.getEffectiveEyeParams('left'),
+            right: idleLoop.getEffectiveEyeParams('right')
+          }
+        });
+
+        const geom = renderer.computeGeometry(state);
+        renderer.render(ctx, geom);
+        particleSystem.render(ctx);
+
+        const mouthGeom = mouthRenderer.computeGeometry();
+        mouthRenderer.render(ctx, mouthGeom);
+
+        // 同步左侧 UI 状态胶囊
+        syncVoiceUi(speechSync.getState(), emotionEngine.getEmotion());
+
+        requestAnimationFrame(tick);
+      }
+
+      // 同步语音生命周期胶囊
+      function syncVoiceUi(state, emo) {
+        if (!voiceStateText) return;
+
+        const STATE_MAP = {
+          idle: { text: 'IDLE · 待命中', color: '#00e5ff', dot: '#00e5ff' },
+          listening: { text: 'LISTENING · 倾听中', color: '#38bdf8', dot: '#38bdf8' },
+          thinking: { text: 'THINKING · 思考中', color: '#facc15', dot: '#facc15' },
+          speaking: { text: 'SPEAKING · 播报中', color: '#4ade80', dot: '#4ade80' }
+        };
+
+        const current = STATE_MAP[state] || STATE_MAP.idle;
+        voiceStateText.textContent = current.text;
+        if (statusDot) statusDot.style.backgroundColor = current.dot;
+        if (hudEmotion) hudEmotion.textContent = `表情: ${emo.name}`;
+      }
+
+      // 时钟刷新循环 (每秒执行)
+      function updateClock() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const timeStr = `${hours}:${minutes}`;
+
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        const weekday = weekdays[now.getDay()];
+        const dateStr = `${month}月${day}日 ${weekday}`;
+        const fullDateStr = `${now.getFullYear()}年${dateStr}`;
+
+        if (headerClockTime) headerClockTime.textContent = timeStr;
+        if (headerClockDate) headerClockDate.textContent = dateStr;
+        if (idleBigClock) idleBigClock.textContent = timeStr;
+        if (idleBigDate) idleBigDate.textContent = fullDateStr;
+      }
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      // 16:10 视口自动等比缩放
+      function resizeViewport() {
+        const scaleX = window.innerWidth / 1280;
+        const scaleY = window.innerHeight / 800;
+        const scale = Math.min(scaleX, scaleY);
+        const viewport = document.getElementById('pet-viewport');
+        if (viewport) {
+          viewport.style.transform = `scale(${scale})`;
+          viewport.style.transformOrigin = 'center center';
+        }
+      }
+      window.addEventListener('resize', resizeViewport);
+      resizeViewport();
+
+      // 交互监听: 点击/触摸屏幕
+      canvas.addEventListener('pointerdown', (e) => {
+        idleLoop.notifyActivity();
+        if (e.button === 2) {
+          engine.triggerDoubleBlink();
+        } else {
+          engine.triggerBlink();
+        }
+      });
+
+      // 交互监听: 鼠标/手势跟随注视
+      window.addEventListener('pointermove', (e) => {
+        idleLoop.notifyActivity();
+        const rect = canvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const y = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+
+        engine.lookAt(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)));
+
+        clearTimeout(trackingTimer);
+        trackingTimer = setTimeout(() => {
+          // 2秒后恢复自主随机扫视
+        }, 2000);
+      });
+
+      // Barge-in 打断按钮交互
+      if (bargeInBtn) {
+        bargeInBtn.addEventListener('click', () => {
+          idleLoop.notifyActivity();
+          speechSync.bargeIn();
+          fetch('/api/barge_in', { method: 'POST', body: '{}' }).catch(() => {});
+        });
+      }
+
+      // 快捷建议词点击
+      document.querySelectorAll('.suggestion-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const prompt = btn.getAttribute('data-prompt');
+          if (window.appChat && typeof window.appChat.sendMessage === 'function') {
+            window.appChat.sendMessage(prompt);
+          }
+        });
+      });
+
+      // 键盘快捷键调试
+      const EMOTION_KEYS = {
+        '1': 'happy', '2': 'sleepy', '3': 'curious',
+        '4': 'winking', '5': 'geek', '6': 'surprised',
+        '7': 'sad', '8': 'skeptic', '0': 'neutral'
+      };
+
+      window.addEventListener('keydown', (e) => {
+        idleLoop.notifyActivity();
+        const key = e.key.toLowerCase();
+        if (e.key === ' ') {
+          idleLoop.wake();
+        } else if (EMOTION_KEYS[e.key]) {
+          emotionEngine.setEmotion(EMOTION_KEYS[e.key], 220);
+        } else if (key === 'l') {
+          speechSync.setState('listening');
+        } else if (key === 't') {
+          speechSync.setState('thinking');
+        } else if (key === 's') {
+          speechSync.setState('speaking', 'happy', 0.75);
+        } else if (key === 'b') {
+          speechSync.bargeIn();
+        } else if (key === 'i') {
+          speechSync.setState('idle');
+        }
+      });
+
+      // 启动心跳
+      requestAnimationFrame(tick);
+
+      // 接入小智客户端 SSE (/events) 与音频可视化联动
+      function initXiaoZhiEvents() {
+        if (typeof EventSource === 'undefined') return;
+        try {
+          const es = new EventSource('/events');
+          es.addEventListener('state', (e) => {
+            try {
+              const s = JSON.parse(e.data);
+              if (s && s.state) {
+                speechSync.handleEvent({ type: 'state_change', state: s.state });
+              }
+            } catch (_) {}
+          });
+          es.addEventListener('snapshot', (e) => {
+            try {
+              const s = JSON.parse(e.data);
+              if (s && s.status && s.status.state) {
+                speechSync.handleEvent({ type: 'state_change', state: s.status.state });
+              }
+            } catch (_) {}
+          });
+          es.addEventListener('level', (e) => {
+            try {
+              const l = JSON.parse(e.data);
+              if (l && typeof l.out === 'number') {
+                const rms = Math.min(1.0, l.out * 5);
+                speechSync.handleEvent({ type: 'audio_level', rms });
+                if (audioProgress) audioProgress.style.width = `${(rms * 100).toFixed(0)}%`;
+              }
+            } catch (_) {}
+          });
+        } catch (err) {
+          console.warn('[XiaoZhi] EventSource connection skipped:', err);
+        }
+      }
+      initXiaoZhiEvents();
+
+      // 全局对外 API (保持向后兼容)
+      window.pet = {
+        setEmotion: (name, durationMs = 200) => emotionEngine.setEmotion(name, durationMs),
+        getEmotion: () => emotionEngine.getEmotion(),
+        getCurrentParams: () => emotionEngine.getCurrentParams(),
+        triggerBlink: () => engine.triggerBlink(),
+        triggerDoubleBlink: () => engine.triggerDoubleBlink(),
+        lookAt: (x, y) => engine.lookAt(x, y),
+        wake: () => idleLoop.wake(),
+        idleLoop,
+        particleSystem,
+        mouthRenderer,
+        speechSync,
+        setSpeechState: (state, emotion, rms) => speechSync.setState(state, emotion, rms),
+        setAudioLevel: (rms) => speechSync.setAudioLevel(rms),
+        bargeIn: () => speechSync.bargeIn()
+      };
+
+      window.__petCore = {
+        engine, renderer, emotionEngine, idleLoop, particleSystem, mouthRenderer, speechSync, canvas
+      };
+    })();
+  </script>
+</body>
+</html>

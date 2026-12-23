@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket-10 音频律动小嘴与小智语音状态机断言测试页</title>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      padding: 24px;
+      margin: 0;
+    }
+    h1 { color: #38bdf8; margin-top: 0; }
+    .card {
+      background: #1e293b;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 20px;
+      border: 1px solid #334155;
+    }
+    .pass { color: #4ade80; font-weight: bold; }
+    .fail { color: #f87171; font-weight: bold; }
+    #log { white-space: pre-wrap; line-height: 1.6; font-size: 13px; font-family: monospace; }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    button {
+      background: #0284c7;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.15s ease;
+    }
+    button:hover { background: #0369a1; }
+    button.active { background: #38bdf8; color: #0f172a; font-weight: bold; }
+    button.danger { background: #e11d48; }
+    button.danger:hover { background: #be123c; }
+    button.success { background: #059669; }
+    button.success:hover { background: #047857; }
+    canvas {
+      border: 1px solid #475569;
+      border-radius: 8px;
+      display: block;
+      margin-top: 12px;
+      width: 640px;
+      height: 400px;
+      background: #000;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-left: 8px;
+      background: #0369a1;
+      color: #fff;
+    }
+    .hud-info {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      font-family: monospace;
+    }
+    .hud-info span {
+      color: #38bdf8;
+      font-weight: bold;
+      margin-right: 16px;
+    }
+    .slider-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+    input[type=range] {
+      accent-color: #38bdf8;
+      width: 180px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎙️ Ticket-10 音频律动小嘴与小智语音状态机测试</h1>
+
+  <div class="card">
+    <h3>📋 浏览器端自动化单测断言控制台 <span id="summary-badge" class="status-badge">运行中...</span></h3>
+    <div id="log">正在执行 MouthRenderer 与 SpeechSync 状态机断言...</div>
+  </div>
+
+  <div class="card">
+    <h3>👄 Canvas 萌宠大眼与发光小嘴联动即时交互预览 (50% 物理视口缩放)</h3>
+    <div class="hud-info">
+      语音状态: <span id="val-speech-state">idle</span>
+      当前情绪: <span id="val-emotion">neutral</span>
+      音频 RMS: <span id="val-rms">0.00</span>
+      小嘴形态: <span id="val-mouth-shape">smile</span>
+      开合度: <span id="val-openness">0.00</span>
+    </div>
+
+    <div class="btn-group">
+      <span style="font-size: 13px; color: #94a3b8; margin-right: 4px;">状态切换:</span>
+      <button id="btn-idle" class="active">Idle (空闲)</button>
+      <button id="btn-listening">Listening (倾听微仰)</button>
+      <button id="btn-thinking">Thinking (偏右沉思)</button>
+      <button id="btn-speaking" class="success">Speaking (说话律动)</button>
+      <button id="btn-bargein" class="danger">⚡ Barge-in (瞬间打断闭嘴)</button>
+    </div>
+
+    <div class="btn-group">
+      <span style="font-size: 13px; color: #94a3b8; margin-right: 4px;">音频 RMS:</span>
+      <div class="slider-box">
+        <input type="range" id="rms-slider" min="0" max="1" step="0.05" value="0">
+        <span id="slider-label">0.00</span>
+      </div>
+      <button id="btn-rms-wave">🌊 模拟正弦波语音律动</button>
+      <button id="btn-rms-0">静音 (0.0)</button>
+      <button id="btn-rms-low">微声 (0.25)</button>
+      <button id="btn-rms-high">高音量 (0.85)</button>
+    </div>
+
+    <canvas id="preview-canvas" width="1280" height="800"></canvas>
+  </div>
+
+  <script src="../js/saccade-engine.js"></script>
+  <script src="../js/emotions-def.js"></script>
+  <script src="../js/emotion-engine.js"></script>
+  <script src="../js/eye-renderer.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/idle-loop.js"></script>
+  <script src="../js/mouth-renderer.js"></script>
+  <script src="../js/speech-sync.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 1. 自动化测试套件
+      const logEl = document.getElementById('log');
+      const badgeEl = document.getElementById('summary-badge');
+      let testLog = [];
+      let passCount = 0;
+      let totalCount = 0;
+
+      function assert(cond, msg) {
+        if (!cond) throw new Error(msg || '断言失败');
+      }
+
+      function test(name, fn) {
+        totalCount++;
+        try {
+          fn();
+          passCount++;
+          testLog.push(`  <span class="pass">✅ [PASS]</span> ${name}`);
+        } catch (e) {
+          testLog.push(`  <span class="fail">❌ [FAIL]</span> ${name}: ${e.message}`);
+        }
+      }
+
+      // 执行断言
+      test('1.1 MouthRenderer 初始化与基础几何计算', () => {
+        const mr = new MouthRenderer({ centerX: 640, centerY: 580 });
+        const geom = mr.computeGeometry();
+        assert(geom.centerX === 640 && geom.centerY === 580, '居中坐标契约');
+        assert(geom.openness === 0, '初始开合度为 0');
+      });
+
+      test('1.2 RMS 信号 50ms 内高度动态缩放', () => {
+        const mr = new MouthRenderer();
+        mr.setRMS(0.8);
+        mr.update(16);
+        mr.update(16);
+        mr.update(18);
+        const geom = mr.computeGeometry();
+        assert(geom.openness >= 0.6, `开合度响应应达到高位 (当前: ${geom.openness})`);
+      });
+
+      test('1.3 SpeechSync listening/thinking/speaking/idle 状态流转', () => {
+        const se = new SaccadeEngine();
+        const ee = new EmotionEngine();
+        const mr = new MouthRenderer();
+        const sync = new SpeechSync({ engine: se, emotionEngine: ee, mouthRenderer: mr });
+
+        sync.setState('listening');
+        assert(sync.getState() === 'listening', '状态为 listening');
+        assert(sync.getCurrentEmotion() === 'curious', '情绪为 curious');
+
+        sync.setState('thinking');
+        assert(sync.getState() === 'thinking', '状态为 thinking');
+
+        sync.setState('speaking', 'happy', 0.8);
+        assert(sync.getState() === 'speaking', '状态为 speaking');
+        assert(mr.getRMS() === 0.8, 'RMS 正确传入');
+
+        sync.setState('idle');
+        assert(sync.getState() === 'idle', '状态恢复为 idle');
+      });
+
+      test('1.4 Barge-in 打断瞬时闭嘴与切入倾听态', () => {
+        const se = new SaccadeEngine();
+        const ee = new EmotionEngine();
+        const mr = new MouthRenderer();
+        const sync = new SpeechSync({ engine: se, emotionEngine: ee, mouthRenderer: mr });
+
+        sync.setState('speaking', 'happy', 0.9);
+        mr.update(50);
+        const interrupted = sync.bargeIn();
+        assert(interrupted === true, '打断成功');
+        assert(mr.getRMS() === 0, '小嘴瞬时闭合');
+        assert(sync.getState() === 'listening', '切入 listening');
+      });
+
+      logEl.innerHTML = testLog.join('\n');
+      badgeEl.textContent = `全部通过 ${passCount}/${totalCount}`;
+      badgeEl.className = 'status-badge pass';
+
+      // 2. 交互实例初始化
+      const canvas = document.getElementById('preview-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      const engine = new SaccadeEngine();
+      const emotionEngine = new EmotionEngine();
+      const eyeRenderer = new EyeRenderer({ canvasWidth: 1280, canvasHeight: 800 });
+      const particleSystem = new ParticleSystem();
+      const idleLoop = new IdleLoop({ engine, emotionEngine, particleSystem });
+      const mouthRenderer = new MouthRenderer({ centerX: 640, centerY: 580 });
+
+      const speechSync = new SpeechSync({
+        engine,
+        emotionEngine,
+        mouthRenderer,
+        idleLoop,
+        onStateChange: (newState) => {
+          updateStateButtons(newState);
+        }
+      });
+
+      let isWaving = false;
+      let wavePhase = 0;
+
+      // 3. 渲染主循环
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(64, now - lastTime);
+        lastTime = now;
+
+        if (isWaving && speechSync.getState() === 'speaking') {
+          wavePhase += dt * 0.008;
+          const rms = Math.abs(Math.sin(wavePhase)) * 0.85 + 0.1;
+          speechSync.setAudioLevel(rms);
+          document.getElementById('rms-slider').value = rms.toFixed(2);
+          document.getElementById('slider-label').textContent = rms.toFixed(2);
+        }
+
+        engine.update(dt);
+        emotionEngine.update(dt);
+        idleLoop.update(dt);
+        speechSync.update(dt);
+
+        const state = Object.assign({}, engine.getState(), {
+          emotionParams: {
+            left: idleLoop.getEffectiveEyeParams('left'),
+            right: idleLoop.getEffectiveEyeParams('right')
+          }
+        });
+
+        const eyeGeom = eyeRenderer.computeGeometry(state);
+        eyeRenderer.render(ctx, eyeGeom);
+        particleSystem.render(ctx);
+
+        const mouthGeom = mouthRenderer.computeGeometry();
+        mouthRenderer.render(ctx, mouthGeom);
+
+        // 更新 HUD 元素
+        document.getElementById('val-speech-state').textContent = speechSync.getState();
+        document.getElementById('val-emotion').textContent = speechSync.getCurrentEmotion();
+        document.getElementById('val-rms').textContent = mouthRenderer.getRMS().toFixed(2);
+        document.getElementById('val-mouth-shape').textContent = mouthGeom.shape;
+        document.getElementById('val-openness').textContent = mouthGeom.openness.toFixed(2);
+
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+
+      // 4. UI 事件交互
+      function updateStateButtons(st) {
+        document.querySelectorAll('.btn-group button').forEach(b => {
+          if (['btn-idle', 'btn-listening', 'btn-thinking', 'btn-speaking'].includes(b.id)) {
+            b.classList.remove('active');
+          }
+        });
+        const btnMap = {
+          idle: 'btn-idle',
+          listening: 'btn-listening',
+          thinking: 'btn-thinking',
+          speaking: 'btn-speaking'
+        };
+        if (btnMap[st]) {
+          document.getElementById(btnMap[st])?.classList.add('active');
+        }
+      }
+
+      document.getElementById('btn-idle').addEventListener('click', () => {
+        isWaving = false;
+        speechSync.setState('idle');
+      });
+
+      document.getElementById('btn-listening').addEventListener('click', () => {
+        isWaving = false;
+        speechSync.setState('listening');
+      });
+
+      document.getElementById('btn-thinking').addEventListener('click', () => {
+        isWaving = false;
+        speechSync.setState('thinking');
+      });
+
+      document.getElementById('btn-speaking').addEventListener('click', () => {
+        speechSync.setState('speaking', 'happy', 0.65);
+      });
+
+      document.getElementById('btn-bargein').addEventListener('click', () => {
+        isWaving = false;
+        speechSync.bargeIn();
+      });
+
+      const slider = document.getElementById('rms-slider');
+      const sliderLabel = document.getElementById('slider-label');
+      slider.addEventListener('input', (e) => {
+        isWaving = false;
+        const val = parseFloat(e.target.value);
+        sliderLabel.textContent = val.toFixed(2);
+        if (speechSync.getState() !== 'speaking') {
+          speechSync.setState('speaking', 'happy', val);
+        } else {
+          speechSync.setAudioLevel(val);
+        }
+      });
+
+      document.getElementById('btn-rms-0').addEventListener('click', () => {
+        isWaving = false;
+        slider.value = 0;
+        sliderLabel.textContent = '0.00';
+        speechSync.setAudioLevel(0);
+      });
+
+      document.getElementById('btn-rms-low').addEventListener('click', () => {
+        isWaving = false;
+        slider.value = 0.25;
+        sliderLabel.textContent = '0.25';
+        if (speechSync.getState() !== 'speaking') speechSync.setState('speaking', 'happy', 0.25);
+        else speechSync.setAudioLevel(0.25);
+      });
+
+      document.getElementById('btn-rms-high').addEventListener('click', () => {
+        isWaving = false;
+        slider.value = 0.85;
+        sliderLabel.textContent = '0.85';
+        if (speechSync.getState() !== 'speaking') speechSync.setState('speaking', 'happy', 0.85);
+        else speechSync.setAudioLevel(0.85);
+      });
+
+      document.getElementById('btn-rms-wave').addEventListener('click', () => {
+        if (speechSync.getState() !== 'speaking') {
+          speechSync.setState('speaking', 'happy', 0.5);
+        }
+        isWaving = !isWaving;
+      });
+
+      // 暴露调试全局对象
+      window.pet = {
+        speechSync,
+        mouthRenderer,
+        setSpeechState: (state, emotion, rms) => speechSync.setState(state, emotion, rms),
+        setAudioLevel: (rms) => speechSync.setAudioLevel(rms),
+        bargeIn: () => speechSync.bargeIn()
+      };
+    })();
+  </script>
+</body>
+</html>

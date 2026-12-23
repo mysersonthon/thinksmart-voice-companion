@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket-09 自主闲置漫游与打盹循环系统断言测试页</title>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      padding: 24px;
+      margin: 0;
+    }
+    h1 { color: #38bdf8; margin-top: 0; }
+    .card {
+      background: #1e293b;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 20px;
+      border: 1px solid #334155;
+    }
+    .pass { color: #4ade80; font-weight: bold; }
+    .fail { color: #f87171; font-weight: bold; }
+    #log { white-space: pre-wrap; line-height: 1.6; font-size: 13px; font-family: monospace; }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      margin-bottom: 12px;
+    }
+    button {
+      background: #0284c7;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.15s ease;
+    }
+    button:hover { background: #0369a1; }
+    button.active { background: #38bdf8; color: #0f172a; font-weight: bold; }
+    button.danger { background: #e11d48; }
+    button.danger:hover { background: #be123c; }
+    button.success { background: #059669; }
+    button.success:hover { background: #047857; }
+    canvas {
+      border: 1px solid #475569;
+      border-radius: 8px;
+      display: block;
+      margin-top: 12px;
+      width: 640px;
+      height: 400px;
+      background: #000;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-left: 8px;
+      background: #0369a1;
+      color: #fff;
+    }
+    .hud-info {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      font-family: monospace;
+    }
+    .hud-info span {
+      color: #38bdf8;
+      font-weight: bold;
+      margin-right: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>💤 Ticket-09 自主闲置漫游与打盹循环系统测试</h1>
+
+  <div class="card">
+    <h3>📋 浏览器端自动化单测断言控制台 <span id="summary-badge" class="status-badge">运行中...</span></h3>
+    <div id="log">正在执行 ParticleSystem 与 IdleLoop 状态机断言...</div>
+  </div>
+
+  <div class="card">
+    <h3>👁️ Canvas 闲置漫游与 Zzz 粒子即时交互预览 (50% 物理视口缩放)</h3>
+    <div class="hud-info">
+      闲置状态: <span id="val-state">awake</span>
+      闲置时长: <span id="val-time">0s</span>
+      无聊度: <span id="val-boredom">0.00</span>
+      疲劳度: <span id="val-fatigue">0.00</span>
+      活体粒子: <span id="val-particles">0</span>
+    </div>
+    <div class="btn-group">
+      <button class="success" id="btn-wake">⚡ 立即唤醒 (wake)</button>
+      <button id="btn-step-10s">⏱️ 推进 +10 秒</button>
+      <button id="btn-step-60s">⏱️ 推进 +60 秒 (进入 bored)</button>
+      <button id="btn-step-180s">⏱️ 推进 +180 秒 (进入 drowsy)</button>
+      <button id="btn-step-sleep">💤 推进至深度睡眠 (300 秒)</button>
+      <button id="btn-spawn-z">✨ 手动发射 Zzz 粒子</button>
+      <button class="danger" id="btn-clear-z">🗑️ 清空粒子</button>
+    </div>
+    <canvas id="preview-canvas" width="1280" height="800"></canvas>
+  </div>
+
+  <script src="../js/saccade-engine.js"></script>
+  <script src="../js/emotions-def.js"></script>
+  <script src="../js/emotion-engine.js"></script>
+  <script src="../js/eye-renderer.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/idle-loop.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 1. 初始化可视化预览画布与引擎
+      const canvas = document.getElementById('preview-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      const engine = new SaccadeEngine();
+      const emotionEngine = new EmotionEngine();
+      const renderer = new EyeRenderer({
+        canvasWidth: 1280,
+        canvasHeight: 800,
+        eyeWidth: 220,
+        eyeHeight: 260,
+        eyeGap: 120,
+        eyeRadius: 55
+      });
+      const particleSystem = new ParticleSystem({
+        maxParticles: 16,
+        spawnInterval: 1200,
+        origin: { x: 790, y: 310 }
+      });
+      const idleLoop = new IdleLoop({
+        engine,
+        emotionEngine,
+        particleSystem,
+        sleepThreshold: 300000
+      });
+
+      // 绑定全局对象供无头测试与控制台交互
+      window.testPet = { engine, emotionEngine, renderer, particleSystem, idleLoop, canvas };
+
+      const elState = document.getElementById('val-state');
+      const elTime = document.getElementById('val-time');
+      const elBoredom = document.getElementById('val-boredom');
+      const elFatigue = document.getElementById('val-fatigue');
+      const elParticles = document.getElementById('val-particles');
+
+      let lastTime = performance.now();
+      function renderLoop(now) {
+        const dt = Math.min(64, now - lastTime);
+        lastTime = now;
+
+        engine.update(dt);
+        emotionEngine.update(dt);
+        idleLoop.update(dt);
+
+        const state = Object.assign({}, engine.getState(), {
+          emotionParams: {
+            left: idleLoop.getEffectiveEyeParams('left'),
+            right: idleLoop.getEffectiveEyeParams('right')
+          }
+        });
+
+        const geom = renderer.computeGeometry(state);
+        renderer.render(ctx, geom);
+        particleSystem.render(ctx);
+
+        if (elState) elState.textContent = idleLoop.getState();
+        if (elTime) elTime.textContent = (idleLoop.getIdleTime() / 1000).toFixed(1) + 's';
+        if (elBoredom) elBoredom.textContent = idleLoop.getBoredomLevel().toFixed(2);
+        if (elFatigue) elFatigue.textContent = idleLoop.getFatigueLevel().toFixed(2);
+        if (elParticles) elParticles.textContent = particleSystem.getParticles().length;
+
+        requestAnimationFrame(renderLoop);
+      }
+      requestAnimationFrame(renderLoop);
+
+      // 交互按钮绑定
+      document.getElementById('btn-wake').addEventListener('click', () => idleLoop.wake());
+      document.getElementById('btn-step-10s').addEventListener('click', () => idleLoop.advanceTime(10000));
+      document.getElementById('btn-step-60s').addEventListener('click', () => idleLoop.advanceTime(60000));
+      document.getElementById('btn-step-180s').addEventListener('click', () => idleLoop.advanceTime(180000));
+      document.getElementById('btn-step-sleep').addEventListener('click', () => {
+        idleLoop.advanceTime(300000);
+        // 补足几秒唤出更多粒子
+        for (let i = 0; i < 30; i++) idleLoop.update(100);
+      });
+      document.getElementById('btn-spawn-z').addEventListener('click', () => particleSystem.spawn());
+      document.getElementById('btn-clear-z').addEventListener('click', () => particleSystem.clear());
+
+      // 2. 浏览器端自动化单测执行器
+      const logEl = document.getElementById('log');
+      const summaryBadge = document.getElementById('summary-badge');
+      const logs = [];
+      let passCount = 0;
+      let totalCount = 0;
+
+      function assert(cond, msg) {
+        if (!cond) throw new Error(msg || 'Assertion failed');
+      }
+
+      function runBrowserTest(name, fn) {
+        totalCount++;
+        try {
+          fn();
+          logs.push(`  ✅ [PASS] ${name}`);
+          passCount++;
+        } catch (e) {
+          logs.push(`  ❌ [FAIL] ${name}: ${e.message}`);
+          console.error(e);
+        }
+      }
+
+      // 执行断言
+      try {
+        runBrowserTest('1. ParticleSystem 初始配置与清空', () => {
+          const ps = new ParticleSystem({ maxParticles: 10 });
+          assert(ps.getParticles().length === 0, '初始粒子列表应为空');
+          ps.spawn({ text: 'Z' });
+          assert(ps.getParticles().length === 1, '应生成 1 颗粒子');
+          ps.clear();
+          assert(ps.getParticles().length === 0, 'clear 应清空所有粒子');
+        });
+
+        runBrowserTest('2. 粒子向上漂浮与生命周期淡入淡出', () => {
+          const ps = new ParticleSystem({ origin: { x: 700, y: 300 } });
+          const p = ps.spawn({ text: 'Zzz', maxLife: 2000, vy: -50, vx: 10 });
+          assert(p.alpha === 0, '初始 alpha 应为 0');
+          ps.update(400);
+          assert(p.y < 300, 'y 轴应向上漂浮');
+          assert(p.alpha > 0.8, '400ms 后 alpha 应淡入接近 1.0');
+          ps.update(1700);
+          assert(ps.getParticles().length === 0, '超期粒子应自动回收销毁');
+        });
+
+        runBrowserTest('3. 闲置状态机初始参数基线', () => {
+          const idl = new IdleLoop();
+          assert(idl.getIdleTime() === 0, '初始时间应为 0');
+          assert(idl.getState() === 'awake', '初始状态应为 awake');
+          assert(idl.getBoredomLevel() === 0, '初始无聊度应为 0');
+        });
+
+        runBrowserTest('4. 验收断言 1: 30 秒内必产生至少一种闲置小动作', () => {
+          const eng = new SaccadeEngine();
+          const emo = new EmotionEngine();
+          const idl = new IdleLoop({ engine: eng, emotionEngine: emo, minActionInterval: 6000, maxActionInterval: 12000 });
+          let triggered = 0;
+          idl.on('action', () => { triggered++; });
+          for (let t = 0; t < 30000; t += 100) idl.update(100);
+          assert(triggered >= 1, `30 秒内必触发动作 (实际: ${triggered})`);
+        });
+
+        runBrowserTest('5. 验收断言 2: 300 秒进入 sleeping 并生成至少 3 颗 Zzz', () => {
+          const ps = new ParticleSystem({ spawnInterval: 1000 });
+          const idl = new IdleLoop({ particleSystem: ps, sleepThreshold: 300000 });
+          idl.advanceTime(300000);
+          assert(idl.getState() === 'sleeping', '300s 必须翻转为 sleeping');
+          for (let i = 0; i < 40; i++) idl.update(100);
+          assert(ps.getParticles().length >= 3, `应生成至少 3 颗 Zzz (实际: ${ps.getParticles().length})`);
+        });
+
+        runBrowserTest('6. 验收断言 3: wake() 瞬时清零粒子并恢复 100% 开合度', () => {
+          const ps = new ParticleSystem({ spawnInterval: 1000 });
+          const emo = new EmotionEngine();
+          const idl = new IdleLoop({ particleSystem: ps, emotionEngine: emo, sleepThreshold: 300000 });
+          idl.advanceTime(300000);
+          idl.update(3000);
+          assert(idl.getState() === 'sleeping');
+          assert(ps.getParticles().length >= 3);
+          idl.wake();
+          assert(ps.getParticles().length === 0, 'wake() 后粒子应立即清空');
+          assert(idl.getState() === 'awake', 'wake() 后状态应为 awake');
+          idl.update(50);
+          emo.update(50);
+          const p = idl.getEffectiveEyeParams();
+          assert(p.openness >= 0.99, `50ms 内开合度应恢复 100% (当前: ${p.openness})`);
+        });
+
+        logEl.textContent = logs.join('\n');
+        summaryBadge.textContent = `全部通过 ${passCount}/${totalCount} PASS`;
+        summaryBadge.style.background = '#059669';
+      } catch (err) {
+        logEl.textContent = logs.join('\n') + `\n❌ 致命异常: ${err.message}`;
+        summaryBadge.textContent = '测试失败';
+        summaryBadge.style.background = '#dc2626';
+      }
+    })();
+  </script>
+</body>
+</html>

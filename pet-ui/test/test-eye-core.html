@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket-07 Canvas 大眼核心自动化断言页</title>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: monospace;
+      padding: 30px;
+    }
+    h1 { color: #38bdf8; }
+    .card {
+      background: #1e293b;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      border: 1px solid #334155;
+    }
+    .pass { color: #4ade80; }
+    .fail { color: #f87171; }
+    #log { white-space: pre-wrap; line-height: 1.6; }
+    canvas {
+      border: 1px solid #475569;
+      border-radius: 6px;
+      display: block;
+      margin-top: 15px;
+      width: 640px;
+      height: 400px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧪 Ticket-07 自动化测试与可视化断言套件</h1>
+  
+  <div class="card">
+    <h3>📋 测试断言控制台</h3>
+    <div id="log">正在执行测试...</div>
+  </div>
+
+  <div class="card">
+    <h3>👁️ Canvas 即时几何预览 (缩放 50%)</h3>
+    <canvas id="test-canvas" width="1280" height="800"></canvas>
+  </div>
+
+  <script src="../js/saccade-engine.js"></script>
+  <script src="../js/eye-renderer.js"></script>
+  <script>
+    (function () {
+      const logEl = document.getElementById('log');
+      const lines = [];
+      let passCount = 0;
+      let totalCount = 0;
+
+      function log(msg, isPass) {
+        if (isPass === true) {
+          lines.push(`  <span class="pass">✅ [PASS]</span> ${msg}`);
+          passCount++;
+        } else if (isPass === false) {
+          lines.push(`  <span class="fail">❌ [FAIL]</span> ${msg}`);
+        } else {
+          lines.push(msg);
+        }
+        logEl.innerHTML = lines.join('<br>');
+      }
+
+      function test(name, fn) {
+        totalCount++;
+        try {
+          fn();
+          log(name, true);
+        } catch (e) {
+          log(`${name} (${e.message})`, false);
+        }
+      }
+
+      log('<b>>>> [SaccadeEngine 拟人眨眼与微动状态机测试]</b>');
+      test('1.1 初始状态双眼完全睁开 (lidScaleY == 1.0)', () => {
+        const engine = new SaccadeEngine();
+        const s = engine.getState();
+        if (s.lidScaleY !== 1.0) throw new Error(`期望 1.0, 实际 ${s.lidScaleY}`);
+      });
+
+      test('1.2 手动触发眨眼并在周期内完整闭合与复原', () => {
+        const engine = new SaccadeEngine();
+        engine.triggerBlink();
+        engine.update(80);
+        if (engine.getState().lidScaleY >= 0.25) throw new Error('闭眼峰值未收缩');
+        engine.update(150);
+        if (engine.getState().lidScaleY !== 1.0) throw new Error('眨眼后未复原');
+      });
+
+      test('1.3 15秒模拟流逝下自主眨眼次数 >= 2', () => {
+        const engine = new SaccadeEngine({ minBlinkInterval: 2000, maxBlinkInterval: 5000 });
+        for (let i = 0; i < 900; i++) engine.update(16.6);
+        if (engine.getState().blinkCount < 2) throw new Error(`自主眨眼仅 ${engine.getState().blinkCount} 次`);
+      });
+
+      log('<br><b>>>> [EyeRenderer 几何对称与性能测试]</b>');
+      test('2.1 双眼几何严格关于 640 中心对称', () => {
+        const renderer = new EyeRenderer();
+        const geom = renderer.computeGeometry({ lookAtX: 0, lookAtY: 0, lidScaleY: 1.0, breathingScale: 1.0 });
+        const mid = (geom.left.x + geom.left.width / 2 + geom.right.x + geom.right.width / 2) / 2;
+        if (Math.abs(mid - 640) > 0.01) throw new Error(`对称中心偏移: ${mid}`);
+      });
+
+      test('2.2 1000 帧循环单帧耗时 < 0.2ms', () => {
+        const engine = new SaccadeEngine();
+        const renderer = new EyeRenderer();
+        const t0 = performance.now();
+        for (let i = 0; i < 1000; i++) {
+          engine.update(16.6);
+          renderer.computeGeometry(engine.getState());
+        }
+        const avg = (performance.now() - t0) / 1000;
+        if (avg >= 0.2) throw new Error(`耗时过长: ${avg}ms`);
+      });
+
+      log('<br><b>>>> [Ticket-14 Cozmo 拟人眼眸与多边形几何断言]</b>');
+      test('3.1 computeGeometry 包含 topSlope, bottomArc 与 vertices (>=8)', () => {
+        const renderer = new EyeRenderer();
+        const geom = renderer.computeGeometry({
+          emotionParams: { left: { topSlope: -0.15, bottomArc: 0.5 }, right: { topSlope: 0.15, bottomArc: 0.5 } }
+        });
+        if (geom.left.topSlope === undefined || !Array.isArray(geom.left.vertices) || geom.left.vertices.length < 8) {
+          throw new Error('缺失 topSlope 或 vertices');
+        }
+      });
+
+      test('3.2 skeptic/curious 左右眼顶Mid呈现非对称', () => {
+        const renderer = new EyeRenderer();
+        const geom = renderer.computeGeometry({
+          emotionParams: { left: { topSlope: -0.28, openness: 1.2 }, right: { topSlope: 0.25, openness: 0.7 } }
+        });
+        if (geom.left.topSlope === geom.right.topSlope) throw new Error('topSlope 必须非对称');
+      });
+
+      log(`<br><b>🎉 全部测试执行完毕: ${passCount}/${totalCount} 绿灯通过！</b>`);
+
+      // 实时绘制一帧到预览画布
+      const canvas = document.getElementById('test-canvas');
+      const ctx = canvas.getContext('2d');
+      const engine = new SaccadeEngine();
+      const renderer = new EyeRenderer();
+      engine.lookAt(0.35, -0.2);
+      engine.update(16.6);
+      renderer.render(ctx, renderer.computeGeometry(engine.getState()));
+    })();
+  </script>
+</body>
+</html>

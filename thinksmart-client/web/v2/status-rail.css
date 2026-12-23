@@ -1,0 +1,47 @@
+/* Unified right-side vertical status card stack (#statusRail) for 1280x800 daily mode.
+   The rail is the ONLY owner of right-edge anchoring, HUD reveal clearance, and top-to-bottom stacking.
+   Individual widgets (#airCard, #musicBar, future cards) declare only visibility and CSS `order`. */
+
+.status-rail {
+  position: absolute;
+  right: 0;
+  top: 18px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 396px;
+  pointer-events: none;
+  will-change: transform;
+  transition: transform .38s cubic-bezier(.22, 1, .36, 1);
+}
+
+.status-rail > * {
+  pointer-events: auto;
+}
+
+.status-rail > [hidden] {
+  display: none !important;
+}
+
+/* Shift the entire stack cleanly below the revealed .top bar as one unit */
+body.hud-revealed .status-rail,
+body.mic-off .status-rail {
+  transform: translateY(66px);
+}
+
+/* Canonical vertical slot order (expandable without overlapping) */
+#airCard { order: 10; }
+#musicBar { order: 20; }
+
+@media (max-width: 1080px) {
+  .status-rail {
+    top: 84px;
+    max-width: calc(100% - 16px);
+  }
+  body.hud-revealed .status-rail,
+  body.mic-off .status-rail {
+    transform: none;
+  }
+}

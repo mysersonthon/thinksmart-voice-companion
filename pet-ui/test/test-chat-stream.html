@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket-16 语音转写、Markdown 与代码卡片自动化断言页</title>
+  <link rel="stylesheet" href="../css/chat-markdown.css">
+  <style>
+    body { background-color: #0f172a; color: #f8fafc; font-family: monospace; padding: 25px; }
+    h1 { color: #38bdf8; }
+    .card { background: #1e293b; border-radius: 8px; padding: 20px; margin-bottom: 20px; border: 1px solid #334155; }
+    .pass { color: #4ade80; }
+    .fail { color: #f87171; }
+    #log { white-space: pre-wrap; line-height: 1.6; }
+    #chat-test-box { max-width: 680px; height: 320px; overflow-y: auto; background: #070a13; padding: 15px; border-radius: 8px; border: 1px solid #334155; }
+  </style>
+</head>
+<body>
+  <h1>🧪 Ticket-16 流式 Markdown 与代码卡片自动化测试套件</h1>
+
+  <div class="card">
+    <h3>📋 测试控制台</h3>
+    <div id="log">正在执行测试...</div>
+  </div>
+
+  <div class="card">
+    <h3>💬 实时消息流与代码高亮预览</h3>
+    <div id="chat-test-box"></div>
+  </div>
+
+  <script src="../js/app-chat.js"></script>
+  <script>
+    (function () {
+      const logEl = document.getElementById('log');
+      const box = document.getElementById('chat-test-box');
+      const lines = [];
+      let passCount = 0;
+      let totalCount = 0;
+
+      function log(msg, isPass) {
+        if (isPass === true) {
+          lines.push(`  <span class="pass">✅ [PASS]</span> ${msg}`);
+          passCount++;
+        } else if (isPass === false) {
+          lines.push(`  <span class="fail">❌ [FAIL]</span> ${msg}`);
+        } else {
+          lines.push(msg);
+        }
+        logEl.innerHTML = lines.join('<br>');
+      }
+
+      function test(name, fn) {
+        totalCount++;
+        try {
+          fn();
+          log(name, true);
+        } catch (e) {
+          log(`${name} (${e.message})`, false);
+        }
+      }
+
+      log('<b>>>> [Ticket-16 DOM 渲染与代码高亮断言]</b>');
+
+      const chat = new AppChat({ container: box });
+
+      test('1.1 生成用户提问气泡并上屏', () => {
+        chat.appendUserMessage('请写一个 Python 冒泡排序');
+        const userRow = box.querySelector('.user-row');
+        if (!userRow || !userRow.textContent.includes('Python 冒泡排序')) {
+          throw new Error('未正确生成用户气泡');
+        }
+      });
+
+      test('1.2 大模型流式回复输出带语法高亮代码卡片 (.code-card, .tok-kw)', () => {
+        chat.startAssistantMessage();
+        chat.updateAssistantStream('没问题，代码如下：\n```python\ndef bubble_sort(arr):\n    # 冒泡排序\n    for i in range(len(arr)):\n        pass\n```');
+        const card = box.querySelector('.code-card');
+        if (!card) throw new Error('未生成 .code-card');
+        const kw = card.querySelector('.tok-kw');
+        if (!kw || kw.textContent !== 'def') throw new Error('def 未高亮为 .tok-kw');
+      });
+
+      test('1.3 插话打断机制生成 [已打断] 标签', () => {
+        chat.markInterrupted();
+        const badge = box.querySelector('.msg-cut-badge');
+        if (!badge || !badge.textContent.includes('已打断')) {
+          throw new Error('未找到已打断徽章');
+        }
+      });
+
+      log(`<br><b>🎉 全部测试执行完毕: ${passCount}/${totalCount} 绿灯通过！</b>`);
+    })();
+  </script>
+</body>
+</html>

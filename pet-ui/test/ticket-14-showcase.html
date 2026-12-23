@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket-14 Cozmo/RoboEyes 瓦力风格拟人矢量眼眸渲染凭证</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #090d16;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", monospace;
+      padding: 16px 24px;
+      width: 1280px;
+      height: 800px;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #1e293b;
+    }
+    h1 {
+      font-size: 20px;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      background: #0369a1;
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .sub {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-gap: 16px;
+      height: 700px;
+    }
+    .card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #7dd3fc;
+      margin-bottom: 8px;
+      align-self: flex-start;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-desc {
+      font-size: 11px;
+      color: #64748b;
+      margin-bottom: 8px;
+      align-self: flex-start;
+    }
+    canvas {
+      width: 580px;
+      height: 270px;
+      background: #000000;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🤖 Ticket-14 Cozmo/RoboEyes 瓦力机甲矢量拟人眼眸重构渲染验效 <span class="badge">P0 · M1.5</span></h1>
+    <div class="sub">Lenovo ThinkSmart View (1280x800) · 矢量多边形拓扑 · 外低内高微倾角 · 眼睑斜向下切</div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-title">1. Neutral (默认中性态 · Cozmo 机甲外低内高微倾角)</div>
+      <div class="card-desc">左眼顺时针/右眼逆时针微倾，内眼角高于外眼角，青蓝渐变荧光透光核与仿生双高光</div>
+      <canvas id="cv-neutral" width="580" height="270"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-title">2. Happy (月牙笑眼态 · Crescent Bottom Arc)</div>
+      <div class="card-desc">下眼睑向上饱满弯曲（bottomArc: 0.72），双眼对称微笑弧光</div>
+      <canvas id="cv-happy" width="580" height="270"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-title">3. Skeptic / Curious (非对称挑眉态 · Asymmetrical Tilt)</div>
+      <div class="card-desc">左眼挑起放大睁圆（openness: 1.25）、右眼半阖斜切审视（openness: 0.65），确定性非对称</div>
+      <canvas id="cv-skeptic" width="580" height="270"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-title">4. Procedural Eyelid Cut (半眨眼与下切遮光帘 · Top-Down Cut)</div>
+      <div class="card-desc">上眼睑斜向下切覆盖 82% 闭合位移，下眼睑微提 18%，保持梯形轮廓基底而不扁平压扁</div>
+      <canvas id="cv-eyelidcut" width="580" height="270"></canvas>
+    </div>
+  </div>
+
+  <script src="../js/emotions-def.js"></script>
+  <script src="../js/emotion-engine.js"></script>
+  <script src="../js/eye-renderer.js"></script>
+  <script>
+    const configs = [
+      {
+        id: 'cv-neutral',
+        state: { lookAtX: 0, lookAtY: 0, lidScaleY: 1.0, emotionParams: EmotionEngine.resolveEyeParams ? {
+          left: EmotionEngine.resolveEyeParams('neutral', 'left'),
+          right: EmotionEngine.resolveEyeParams('neutral', 'right')
+        } : {} }
+      },
+      {
+        id: 'cv-happy',
+        state: { lookAtX: 0, lookAtY: -0.1, lidScaleY: 1.0, emotionParams: {
+          left: EmotionEngine.resolveEyeParams('happy', 'left'),
+          right: EmotionEngine.resolveEyeParams('happy', 'right')
+        } }
+      },
+      {
+        id: 'cv-skeptic',
+        state: { lookAtX: 0.2, lookAtY: -0.1, lidScaleY: 1.0, emotionParams: {
+          left: EmotionEngine.resolveEyeParams('skeptic', 'left'),
+          right: EmotionEngine.resolveEyeParams('skeptic', 'right')
+        } }
+      },
+      {
+        id: 'cv-eyelidcut',
+        state: { lookAtX: 0, lookAtY: 0, lidScaleY: 0.45, emotionParams: {
+          left: EmotionEngine.resolveEyeParams('thinking', 'left'),
+          right: EmotionEngine.resolveEyeParams('thinking', 'right')
+        } }
+      }
+    ];
+
+    configs.forEach(cfg => {
+      const cv = document.getElementById(cfg.id);
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const renderer = new EyeRenderer({
+        canvasWidth: 580,
+        canvasHeight: 270,
+        eyeWidth: 140,
+        eyeHeight: 170,
+        eyeGap: 75,
+        eyeRadius: 38,
+        centerX: 290,
+        centerY: 135
+      });
+      const geom = renderer.computeGeometry(cfg.state);
+      renderer.render(ctx, geom);
+    });
+  </script>
+</body>
+</html>
